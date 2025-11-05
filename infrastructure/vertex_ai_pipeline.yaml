@@ -1,0 +1,236 @@
+# Vertex AI Pipeline Configuration
+# Automated ML training and deployment pipeline
+
+name: ai-governance-training-pipeline
+description: End-to-end ML pipeline for AI Governance Platform
+
+components:
+  # Data Ingestion Component
+  - name: data-ingestion
+    description: Ingest data from BigQuery and preprocess
+    implementation:
+      container:
+        image: gcr.io/PROJECT_ID/data-ingestion:latest
+        command:
+          - python
+          - data/ingestion/bigquery_ingestion.py
+        args:
+          - --project-id
+          - PROJECT_ID
+          - --dataset-id
+          - governance_data
+          - --output-path
+          - gs://BUCKET_NAME/data/processed/
+    outputs:
+      - name: processed_data
+        type: Dataset
+  
+  # Feature Engineering Component
+  - name: feature-engineering
+    description: Extract and engineer features
+    implementation:
+      container:
+        image: gcr.io/PROJECT_ID/feature-engineering:latest
+        command:
+          - python
+          - scripts/feature_engineering.py
+        args:
+          - --input-data
+          - "{{inputs.parameters.processed_data}}"
+          - --output-path
+          - gs://BUCKET_NAME/features/
+    inputs:
+      - name: processed_data
+        type: Dataset
+    outputs:
+      - name: features
+        type: Dataset
+  
+  # Model Training - TFT
+  - name: train-tft-model
+    description: Train Temporal Fusion Transformer
+    implementation:
+      container:
+        image: gcr.io/PROJECT_ID/model-training:latest
+        command:
+          - python
+          - models/forecasting/tft_model.py
+        args:
+          - --train
+          - --data-path
+          - "{{inputs.parameters.features}}"
+          - --model-output
+          - gs://BUCKET_NAME/models/tft/
+          - --epochs
+          - "100"
+          - --batch-size
+          - "64"
+    inputs:
+      - name: features
+        type: Dataset
+    outputs:
+      - name: tft_model
+        type: Model
+    resources:
+      accelerator:
+        type: NVIDIA_TESLA_T4
+        count: 1
+      machine_type: n1-standard-8
+  
+  # Model Training - LightGBM
+  - name: train-prioritization-model
+    description: Train LightGBM prioritization scorer
+    implementation:
+      container:
+        image: gcr.io/PROJECT_ID/model-training:latest
+        command:
+          - python
+          - models/prioritization/lightgbm_scorer.py
+        args:
+          - --train
+          - --data-path
+          - "{{inputs.parameters.features}}"
+          - --model-output
+          - gs://BUCKET_NAME/models/lightgbm/
+          - --n-estimators
+          - "1000"
+    inputs:
+      - name: features
+        type: Dataset
+    outputs:
+      - name: lightgbm_model
+        type: Model
+    resources:
+      machine_type: n1-highmem-4
+  
+  # Model Evaluation
+  - name: evaluate-models
+    description: Evaluate model performance and fairness
+    implementation:
+      container:
+        image: gcr.io/PROJECT_ID/model-evaluation:latest
+        command:
+          - python
+          - scripts/evaluate_models.py
+        args:
+          - --tft-model
+          - "{{inputs.parameters.tft_model}}"
+          - --lightgbm-model
+          - "{{inputs.parameters.lightgbm_model}}"
+          - --test-data
+          - gs://BUCKET_NAME/data/test/
+          - --metrics-output
+          - gs://BUCKET_NAME/metrics/
+    inputs:
+      - name: tft_model
+        type: Model
+      - name: lightgbm_model
+        type: Model
+    outputs:
+      - name: metrics
+        type: Metrics
+  
+  # Model Deployment
+  - name: deploy-models
+    description: Deploy models to Vertex AI Endpoints
+    implementation:
+      container:
+        image: gcr.io/PROJECT_ID/model-deployment:latest
+        command:
+          - python
+          - scripts/deploy_to_vertex.py
+        args:
+          - --tft-model
+          - "{{inputs.parameters.tft_model}}"
+          - --lightgbm-model
+          - "{{inputs.parameters.lightgbm_model}}"
+          - --endpoint-name
+          - ai-governance-endpoint
+          - --traffic-split
+          - "100"
+    inputs:
+      - name: tft_model
+        type: Model
+      - name: lightgbm_model
+        type: Model
+      - name: metrics
+        type: Metrics
+
+# Pipeline DAG
+pipeline:
+  name: ai-governance-ml-pipeline
+  parameters:
+    - name: project_id
+      type: String
+      default: "your-project-id"
+    - name: region
+      type: String
+      default: "us-central1"
+    - name: bucket_name
+      type: String
+      default: "ai-governance-ml"
+  
+  tasks:
+    - name: ingest-data
+      component: data-ingestion
+    
+    - name: engineer-features
+      component: feature-engineering
+      dependencies:
+        - ingest-data
+      inputs:
+        processed_data: "{{tasks.ingest-data.outputs.processed_data}}"
+    
+    - name: train-tft
+      component: train-tft-model
+      dependencies:
+        - engineer-features
+      inputs:
+        features: "{{tasks.engineer-features.outputs.features}}"
+    
+    - name: train-lightgbm
+      component: train-prioritization-model
+      dependencies:
+        - engineer-features
+      inputs:
+        features: "{{tasks.engineer-features.outputs.features}}"
+    
+    - name: evaluate
+      component: evaluate-models
+      dependencies:
+        - train-tft
+        - train-lightgbm
+      inputs:
+        tft_model: "{{tasks.train-tft.outputs.tft_model}}"
+        lightgbm_model: "{{tasks.train-lightgbm.outputs.lightgbm_model}}"
+    
+    - name: deploy
+      component: deploy-models
+      dependencies:
+        - evaluate
+      inputs:
+        tft_model: "{{tasks.train-tft.outputs.tft_model}}"
+        lightgbm_model: "{{tasks.train-lightgbm.outputs.lightgbm_model}}"
+        metrics: "{{tasks.evaluate.outputs.metrics}}"
+
+# Scheduling
+schedule:
+  cron: "0 2 * * 0"  # Weekly on Sunday at 2 AM
+  timezone: "Asia/Kolkata"
+
+# Monitoring
+monitoring:
+  enable_monitoring: true
+  alert_email: "ai-team@maharashtra.gov.in"
+  metrics:
+    - model_accuracy
+    - prediction_latency
+    - data_drift
+    - fairness_metrics
+
+# Metadata
+metadata:
+  author: "Umang Vijay"
+  version: "1.0.0"
+  created: "2024-11-05"
+  github: "https://github.com/umangvijay/Ai-Governance-Platform"

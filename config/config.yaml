@@ -1,0 +1,476 @@
+# Main Configuration for AI Governance Platform
+
+# Project Information
+project:
+  name: "AI Governance Platform Maharashtra"
+  version: "1.0.0"
+  environment: "development"  # development, staging, production
+  region: "us-central1"
+
+# Google Cloud Platform Configuration
+gcp:
+  project_id: "${GOOGLE_CLOUD_PROJECT}"
+  region: "us-central1"
+  zone: "us-central1-a"
+  
+  # BigQuery
+  bigquery:
+    dataset_id: "governance_data"
+    location: "US"
+    tables:
+      citizen_requests: "citizen_requests"
+      service_history: "service_history"
+      resource_allocation: "resource_allocation"
+      predictions: "predictions"
+      audit_logs: "audit_logs"
+      synthetic_data: "synthetic_data"
+    
+  # Cloud Storage
+  storage:
+    raw_data_bucket: "${PROJECT_ID}-raw-data"
+    processed_data_bucket: "${PROJECT_ID}-processed-data"
+    model_artifacts_bucket: "${PROJECT_ID}-model-artifacts"
+    logs_bucket: "${PROJECT_ID}-logs"
+    
+  # Vertex AI
+  vertex_ai:
+    location: "us-central1"
+    staging_bucket: "${PROJECT_ID}-vertex-staging"
+    service_account: "vertex-ai-sa@${PROJECT_ID}.iam.gserviceaccount.com"
+    
+    # Model endpoints
+    endpoints:
+      forecasting: "forecasting-endpoint"
+      prioritization: "prioritization-endpoint"
+      anomaly_detection: "anomaly-endpoint"
+      
+  # Pub/Sub
+  pubsub:
+    topics:
+      citizen_requests: "citizen-requests"
+      predictions: "predictions"
+      alerts: "alerts"
+      audit_events: "audit-events"
+    subscriptions:
+      request_processor: "request-processor-sub"
+      prediction_consumer: "prediction-consumer-sub"
+      
+  # Cloud Run
+  cloud_run:
+    api_service: "governance-api"
+    rag_service: "rag-service"
+    optimization_service: "optimization-service"
+
+# Data Configuration
+data:
+  # Data sources
+  sources:
+    - name: "maharashtra_state_data_bank"
+      url: "https://mahasdb.maharashtra.gov.in"
+      type: "api"
+    - name: "open_government_data"
+      url: "https://data.gov.in"
+      type: "api"
+    - name: "opencity"
+      url: "https://data.opencity.in"
+      type: "api"
+      
+  # Feature engineering
+  features:
+    temporal:
+      - hour_of_day
+      - day_of_week
+      - day_of_month
+      - month
+      - quarter
+      - is_weekend
+      - is_holiday
+      - is_festival
+    geospatial:
+      - ward_id
+      - district
+      - latitude
+      - longitude
+      - population_density
+      - socioeconomic_index
+    service:
+      - service_type
+      - priority_level
+      - historical_response_time
+      - resource_availability
+      - staff_count
+    external:
+      - weather_condition
+      - temperature
+      - rainfall
+      - air_quality_index
+      - public_event_flag
+      
+  # Data quality
+  quality_checks:
+    missing_threshold: 0.1
+    outlier_detection: true
+    schema_validation: true
+    drift_detection: true
+
+# Model Configuration
+models:
+  # Forecasting models
+  forecasting:
+    ensemble:
+      enabled: true
+      models:
+        - tft
+        - nbeats
+        - prophet
+        - arima
+      weights: "auto"  # or [0.4, 0.3, 0.2, 0.1]
+      
+    tft:
+      hidden_size: 160
+      lstm_layers: 2
+      attention_head_size: 4
+      dropout: 0.1
+      learning_rate: 0.001
+      batch_size: 64
+      max_epochs: 100
+      gradient_clip_val: 0.1
+      
+    nbeats:
+      num_stacks: 30
+      num_blocks: 1
+      num_layers: 4
+      layer_widths: 512
+      expansion_coefficient_dim: 5
+      trend_polynomial_degree: 3
+      
+    horizon_days: 30
+    lookback_days: 90
+    quantiles: [0.1, 0.5, 0.9]
+    
+  # Prioritization models
+  prioritization:
+    lightgbm:
+      num_leaves: 31
+      max_depth: -1
+      learning_rate: 0.05
+      n_estimators: 500
+      min_child_samples: 20
+      subsample: 0.8
+      colsample_bytree: 0.8
+      reg_alpha: 0.1
+      reg_lambda: 0.1
+      
+    ft_transformer:
+      d_token: 192
+      n_blocks: 3
+      attention_n_heads: 8
+      attention_dropout: 0.2
+      ffn_d_hidden: 512
+      ffn_dropout: 0.1
+      residual_dropout: 0.0
+      
+    fairness:
+      enabled: true
+      protected_attributes: ["ward_id", "socioeconomic_index"]
+      fairness_metric: "equalized_odds"
+      threshold: 0.05
+      
+  # Anomaly detection
+  anomaly_detection:
+    autoencoder:
+      encoding_dim: 32
+      hidden_layers: [128, 64]
+      dropout: 0.2
+      contamination: 0.05
+      
+    isolation_forest:
+      n_estimators: 100
+      max_samples: 256
+      contamination: 0.05
+      
+  # Causal inference
+  causal:
+    method: "double_ml"
+    treatment_variable: "resource_allocation"
+    outcome_variable: "response_time"
+    confounders: ["time_of_day", "service_type", "ward_id"]
+
+# Privacy & Security Configuration
+privacy:
+  # Differential Privacy
+  differential_privacy:
+    enabled: true
+    epsilon: 1.0
+    delta: 1e-5
+    noise_multiplier: 1.1
+    max_grad_norm: 1.0
+    
+  # Federated Learning
+  federated_learning:
+    enabled: true
+    num_rounds: 50
+    clients_per_round: 5
+    local_epochs: 5
+    server_optimizer: "adam"
+    server_learning_rate: 0.01
+    
+  # Data anonymization
+  anonymization:
+    enabled: true
+    methods:
+      - k_anonymity: 5
+      - l_diversity: 3
+      - t_closeness: 0.2
+    pii_fields:
+      - citizen_name
+      - phone_number
+      - email
+      - address
+      - aadhaar_number
+      
+  # Consent management
+  consent:
+    required: true
+    granular: true
+    revocable: true
+    expiry_days: 365
+    
+  # Audit logging
+  audit:
+    enabled: true
+    immutable: true
+    retention_days: 2555  # 7 years
+    log_all_access: true
+    cryptographic_proof: true
+
+# Optimization Configuration
+optimization:
+  resource_allocation:
+    solver: "cp_sat"  # or "scip", "gurobi"
+    time_limit_seconds: 300
+    num_workers: 4
+    
+  objectives:
+    - minimize: "total_response_time"
+      weight: 0.5
+    - minimize: "resource_cost"
+      weight: 0.3
+    - maximize: "service_coverage"
+      weight: 0.2
+      
+  constraints:
+    - max_travel_distance: 50  # km
+    - max_workload_per_resource: 10
+    - min_service_level: 0.95
+
+# RAG & Gemini Configuration
+rag:
+  # Embeddings
+  embeddings:
+    model: "text-embedding-004"
+    dimension: 768
+    batch_size: 32
+    
+  # Vector store
+  vector_store:
+    type: "vertex_matching_engine"
+    index_name: "governance-embeddings"
+    num_neighbors: 10
+    
+  # Retrieval
+  retrieval:
+    hybrid: true
+    vector_weight: 0.7
+    bm25_weight: 0.3
+    top_k: 5
+    
+  # Gemini
+  gemini:
+    model: "gemini-1.5-pro"
+    temperature: 0.2
+    max_output_tokens: 2048
+    top_p: 0.95
+    top_k: 40
+    safety_settings:
+      harassment: "BLOCK_MEDIUM_AND_ABOVE"
+      hate_speech: "BLOCK_MEDIUM_AND_ABOVE"
+      sexually_explicit: "BLOCK_MEDIUM_AND_ABOVE"
+      dangerous_content: "BLOCK_MEDIUM_AND_ABOVE"
+
+# API Configuration
+api:
+  host: "0.0.0.0"
+  port: 8000
+  workers: 4
+  reload: false
+  log_level: "info"
+  
+  # CORS
+  cors:
+    allow_origins: ["*"]
+    allow_credentials: true
+    allow_methods: ["*"]
+    allow_headers: ["*"]
+    
+  # Rate limiting
+  rate_limit:
+    enabled: true
+    requests_per_minute: 100
+    
+  # Authentication
+  auth:
+    enabled: true
+    jwt_secret: "${JWT_SECRET}"
+    jwt_algorithm: "HS256"
+    access_token_expire_minutes: 30
+
+# Monitoring & Observability
+monitoring:
+  # Metrics
+  metrics:
+    enabled: true
+    export_interval_seconds: 60
+    
+  # Logging
+  logging:
+    level: "INFO"
+    format: "json"
+    
+  # Alerting
+  alerts:
+    enabled: true
+    channels:
+      - email
+      - slack
+      - pagerduty
+    thresholds:
+      model_latency_ms: 1000
+      error_rate: 0.05
+      drift_score: 0.1
+      
+  # Model monitoring
+  model_monitoring:
+    enabled: true
+    drift_detection:
+      method: "ks_test"
+      threshold: 0.05
+      window_size: 1000
+    performance_tracking:
+      metrics:
+        - mae
+        - rmse
+        - mape
+        - precision
+        - recall
+        - f1_score
+      alert_on_degradation: true
+      degradation_threshold: 0.1
+
+# MLOps Configuration
+mlops:
+  # Experiment tracking
+  experiment_tracking:
+    enabled: true
+    backend: "vertex_ai"
+    
+  # Model registry
+  model_registry:
+    enabled: true
+    versioning: true
+    
+  # CI/CD
+  cicd:
+    enabled: true
+    auto_deploy: false
+    staging_approval_required: true
+    canary_deployment: true
+    canary_traffic_percentage: 10
+    
+  # A/B testing
+  ab_testing:
+    enabled: true
+    default_variant: "control"
+    traffic_split:
+      control: 0.5
+      treatment: 0.5
+
+# Compliance Configuration
+compliance:
+  # DPDP Act
+  dpdp:
+    enabled: true
+    consent_required: true
+    purpose_limitation: true
+    data_minimization: true
+    retention_policy: true
+    
+  # Maharashtra State Data Policy
+  msdp:
+    enabled: true
+    state_data_authority_compliance: true
+    provenance_tagging: true
+    
+  # Security standards
+  security:
+    encryption_at_rest: true
+    encryption_in_transit: true
+    cmek_enabled: true
+    vpc_service_controls: true
+    binary_authorization: true
+    
+  # Audit requirements
+  audit:
+    citizen_recourse: true
+    decision_explainability: true
+    data_lineage: true
+    access_logs: true
+
+# Simulation Configuration
+simulation:
+  digital_twin:
+    enabled: true
+    simulation_horizon_days: 14
+    num_scenarios: 100
+    confidence_level: 0.95
+    
+  agent_based:
+    num_agents: 10000
+    time_step_hours: 1
+    spatial_resolution_km: 1
+
+# Dashboard Configuration
+dashboard:
+  refresh_interval_seconds: 30
+  default_time_range_days: 7
+  max_time_range_days: 365
+  
+  kpis:
+    - name: "Average Response Time"
+      unit: "minutes"
+      target: 30
+    - name: "Service Completion Rate"
+      unit: "percentage"
+      target: 95
+    - name: "Citizen Satisfaction"
+      unit: "score"
+      target: 4.5
+    - name: "Resource Utilization"
+      unit: "percentage"
+      target: 80
+    - name: "Prediction Accuracy"
+      unit: "percentage"
+      target: 90
+
+# Testing Configuration
+testing:
+  unit_tests:
+    coverage_threshold: 0.8
+  integration_tests:
+    enabled: true
+  e2e_tests:
+    enabled: true
+  performance_tests:
+    enabled: true
+    max_latency_ms: 500
+    min_throughput_rps: 100

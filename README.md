@@ -1,7 +1,7 @@
 # AI-Powered Governance Platform for Maharashtra
 
-**Author:** Umang Vijay | **Email:** example@gmail.com  
-**GitHub:** https://github.com/umangvijay/Ai-Governance-Platform
+**Author:** Umang Vijay  
+**GitHub:** https://github.com/umangvijay/Ai-Governance-Platform-prototype
 
 ## 🎯 Overview
 
@@ -208,8 +208,8 @@ ai_governance_platform/
 
 ```bash
 # Clone repository
-git clone <repository-url>
-cd ai_governance_platform
+git clone https://github.com/umangvijay/Ai-Governance-Platform-prototype.git
+cd Ai-Governance-Platform-prototype
 
 # Create virtual environment
 python -m venv venv
@@ -425,19 +425,15 @@ pytest --cov=. --cov-report=html
 
 ## 📚 Documentation
 
-- [Architecture Overview](docs/architecture.md)
-- [API Reference](docs/api_reference.md)
-- [Deployment Guide](docs/deployment.md)
-- [Compliance Framework](docs/compliance.md)
-- [Model Cards](docs/model_cards/)
+- [Service layout](docker-compose.yml)
+- [FastAPI routes](api/main.py) and [interactive API reference](http://localhost:8000/docs) when running locally
+- [GitHub Pages setup](GITHUB_PAGES_SETUP.md)
+- [Differential privacy implementation](privacy/differential_privacy.py)
+- [Model Cards](models/MODEL_CARDS.md)
 
 ## 🤝 Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-## 📄 License
-
-[License details]
+For a proposed change, identify the affected service and include the steps you used to verify it.
 
 ## 👥 Team
 
@@ -509,8 +505,7 @@ Reduce batch sizes in `config/config.yaml` from 64 to 32 or 16.
 ## 📞 Support
 
 - **Author:** Umang Vijay
-- **Email:** example@gmail.com
-- **GitHub:** https://github.com/umangvijay/Ai-Governance-Platform
+- **GitHub:** https://github.com/umangvijay/Ai-Governance-Platform-prototype
 
 ---
 

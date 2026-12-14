@@ -1,5 +1,9 @@
 # AI-Powered Governance Platform for Maharashtra
 
+**[Live demo · Try the priority thresholds](https://umangvijay.github.io/Ai-Governance-Platform-prototype/)**
+
+Change a sample score to see the low, medium and high priority rules. This preview does not process government records or run the backend.
+
 **Author:** Umang Vijay  
 **GitHub:** https://github.com/umangvijay/Ai-Governance-Platform-prototype
 
